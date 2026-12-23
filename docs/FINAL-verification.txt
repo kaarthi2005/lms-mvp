@@ -1,0 +1,118 @@
+v22.16.0
+10.9.2
+=== tsc --noEmit ===
+exit=2
+next.config.ts(1,33): error TS2307: Cannot find module 'next' or its corresponding type declarations.
+playwright.config.ts(1,28): error TS2307: Cannot find module '@playwright/test' or its corresponding type declarations.
+playwright.config.ts(2,75): error TS2580: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node`.
+prisma/seed.ts(1,40): error TS2307: Cannot find module '@prisma/client' or its corresponding type declarations.
+prisma/seed.ts(2,20): error TS2307: Cannot find module 'bcryptjs' or its corresponding type declarations.
+prisma/seed.ts(5,6): error TS2580: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node`.
+prisma/seed.ts(5,48): error TS2580: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node`.
+prisma/seed.ts(6,19): error TS2580: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node`.
+prisma/seed.ts(7,43): error TS2580: Cannot find name 'Buffer'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node`.
+prisma/seed.ts(9,30): error TS7006: Parameter 'tx' implicitly has an 'any' type.
+prisma/seed.ts(30,52): error TS2580: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node`.
+scripts/bootstrap-admin.ts(3,19): error TS2307: Cannot find module 'zod' or its corresponding type declarations.
+=== npm run build ===
+
+> lms-foundation@0.6.0 build
+> next build
+
+sh: 1: next: not found
+exit=127
+=== npm run test:unit ===
+
+> lms-foundation@0.6.0 test:unit
+> tsx --test tests/unit/*.test.ts
+
+sh: 1: tsx: not found
+exit=127
+=== offline tests ===
+
+> lms-foundation@0.6.0 test:offline
+> node scripts/offline-check.cjs
+
+Parsed 107 TypeScript files; 0 syntax errors
+TAP version 13
+# Subtest: correct answer receives trusted marks
+ok 1 - correct answer receives trusted marks
+  ---
+  duration_ms: 1.833823
+  type: 'test'
+  ...
+# Subtest: wrong and omitted answers receive zero
+ok 2 - wrong and omitted answers receive zero
+  ---
+  duration_ms: 0.279486
+  type: 'test'
+  ...
+# Subtest: duplicate answers rejected
+ok 3 - duplicate answers rejected
+  ---
+  duration_ms: 0.630517
+  type: 'test'
+  ...
+# Subtest: cross-question option rejected
+ok 4 - cross-question option rejected
+  ---
+  duration_ms: 0.123261
+  type: 'test'
+  ...
+# Subtest: unknown question rejected
+ok 5 - unknown question rejected
+  ---
+  duration_ms: 0.154246
+  type: 'test'
+  ...
+# Subtest: empty progress
+ok 6 - empty progress
+  ---
+  duration_ms: 0.089091
+  type: 'test'
+  ...
+# Subtest: partial and full progress
+ok 7 - partial and full progress
+  ---
+  duration_ms: 0.28604
+  type: 'test'
+  ...
+# Subtest: invalid progress rejected
+ok 8 - invalid progress rejected
+  ---
+  duration_ms: 0.101912
+  type: 'test'
+  ...
+# Subtest: CSRF token bound to session and secret
+ok 9 - CSRF token bound to session and secret
+  ---
+  duration_ms: 3.870222
+  type: 'test'
+  ...
+# Subtest: missing and malformed CSRF rejected
+ok 10 - missing and malformed CSRF rejected
+  ---
+  duration_ms: 0.41543
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 157.057914
+exit=0
+=== shell syntax ===
+scripts/backup.sh PASS
+scripts/restore-drill.sh PASS
+=== registry ===
+npm notice PING https://registry.npmjs.org/
+npm error code EAI_AGAIN
+npm error syscall getaddrinfo
+npm error errno EAI_AGAIN
+npm error request to https://registry.npmjs.org/-/ping failed, reason: getaddrinfo EAI_AGAIN registry.npmjs.org
+npm error A complete log of this run can be found in: /home/oai/.npm/_logs/2026-12-23T07_53_04_906Z-debug-0.log
+exit=1

@@ -1,0 +1,15 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { scoreAnswers,progressPercentage } from '../../src/lib/assessment';
+import { csrfToken,verifyCsrf } from '../../src/lib/csrf';
+const questions=[{id:'q1',marks:5,back_Option_questionId:[{id:'a',isCorrect:true},{id:'b',isCorrect:false}]},{id:'q2',marks:2,back_Option_questionId:[{id:'c',isCorrect:true}]}];
+test('correct answer receives trusted marks',()=>assert.equal(scoreAnswers(questions,[{questionId:'q1',optionId:'a'}]).score,5));
+test('wrong and omitted answers receive zero',()=>assert.equal(scoreAnswers(questions,[{questionId:'q1',optionId:'b'}]).score,0));
+test('duplicate answers rejected',()=>assert.throws(()=>scoreAnswers(questions,[{questionId:'q1',optionId:'a'},{questionId:'q1',optionId:'b'}])));
+test('cross-question option rejected',()=>assert.throws(()=>scoreAnswers(questions,[{questionId:'q1',optionId:'c'}])));
+test('unknown question rejected',()=>assert.throws(()=>scoreAnswers(questions,[{questionId:'q3',optionId:null}])));
+test('empty progress',()=>assert.equal(progressPercentage(0,0),0));
+test('partial and full progress',()=>{assert.equal(progressPercentage(1,4),25);assert.equal(progressPercentage(4,4),100);});
+test('invalid progress rejected',()=>assert.throws(()=>progressPercentage(5,4)));
+test('CSRF token bound to session and secret',()=>{const t=csrfToken('session-a','secret-a');assert.ok(verifyCsrf('session-a','secret-a',t));assert.ok(!verifyCsrf('session-b','secret-a',t));assert.ok(!verifyCsrf('session-a','secret-b',t));});
+test('missing and malformed CSRF rejected',()=>{for(const t of [null,'','xyz','0'.repeat(64)])assert.ok(!verifyCsrf('a','b',t));});

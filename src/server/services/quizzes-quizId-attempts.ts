@@ -1,0 +1,4 @@
+import { route, empty, missing, conflict, enrollment } from '@/server/core';
+export const POST=route('POST',empty,empty,async(tx,u,p,_b,_q)=>{
+const quiz=await tx.quiz.findUnique({where:{id:p.quizId}});if(!quiz)return missing();const e=await enrollment(tx,u,quiz.courseId);if(!quiz.isPublished)conflict();const successor=await tx.quiz.findFirst({where:{previousId:quiz.id,isPublished:true}});if(successor)conflict();const maximumMarks=(await tx.question.aggregate({where:{quizId:quiz.id},_sum:{marks:true}}))._sum.marks??0;if(!maximumMarks)conflict();const last=await tx.quizAttempt.aggregate({where:{enrollmentId:e.id,quizId:quiz.id},_max:{attemptNumber:true}});return tx.quizAttempt.create({data:{enrollmentId:e.id,quizId:quiz.id,maximumMarks,attemptNumber:(last._max.attemptNumber??0)+1}});
+},201);

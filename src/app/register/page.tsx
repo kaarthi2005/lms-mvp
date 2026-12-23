@@ -1,0 +1,3 @@
+import Link from 'next/link';
+import { Editor } from '@/components/forms';
+export default function Page(){return <section className="login-shell"><div className="login-brand"><h1>Join Learning Studio</h1><p>Explore courses, practice new skills and track your progress.</p></div><div className="login-panel"><h2>Create a learner account</h2><p>Use at least 12 characters for your password.</p><Editor path='/api/auth/register' fields={[{name:'email',label:'Email',type:'email'},{name:'password',label:'Password',type:'password'},{name:'name',label:'Full name'}]} label="Create account" redirectTo='/login'/><Link href="/login">Back to sign in</Link></div></section>;}

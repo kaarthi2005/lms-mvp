@@ -1,0 +1,3 @@
+import { route, empty, page, paging } from '@/server/core';
+import type { Prisma } from '@prisma/client';
+export const GET=route('GET',empty,page,async(tx,u,_p,_b,q)=>{const where:Prisma.CourseWhereInput=u.role==='PLATFORM_ADMIN'?{}:u.role==='INSTRUCTOR'?{instructorId:u.id}:u.role==='EVALUATOR'?{back_EvaluatorAssignment_courseId:{some:{evaluatorId:u.id}}}:{status:{in:['PUBLISHED','ARCHIVED']},back_Enrollment_courseId:{some:{userId:u.id}}};const courses=await tx.course.findMany({where,select:{id:true,title:true,description:true,status:true},orderBy:{id:'asc'},...paging(q)});return {role:u.role,courses,total:await tx.course.count({where})};});

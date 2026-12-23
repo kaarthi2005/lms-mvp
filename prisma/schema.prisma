@@ -1,0 +1,237 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+enum RoleName {
+  PLATFORM_ADMIN
+  INSTRUCTOR
+  LEARNER
+  EVALUATOR
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Role {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  name RoleName
+  @@unique([name])
+  back_User_roleId User[] @relation("User_roleId")
+}
+
+model User {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  email String
+  name String
+  passwordHash String
+  roleId String @db.Uuid
+  rel_roleId Role @relation("User_roleId", fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  isActive Boolean @default(true)
+  createdAt DateTime @db.Timestamptz(6) @default(now())
+  @@unique([email])
+  @@index([roleId])
+  back_Session_userId Session[] @relation("Session_userId")
+  back_Course_instructorId Course[] @relation("Course_instructorId")
+  back_Enrollment_userId Enrollment[] @relation("Enrollment_userId")
+  back_Progress_userId Progress[] @relation("Progress_userId")
+  back_EvaluatorAssignment_evaluatorId EvaluatorAssignment[] @relation("EvaluatorAssignment_evaluatorId")
+  reviews EvaluatorReview[]
+  back_AuditLog_actorId AuditLog[] @relation("AuditLog_actorId")
+}
+
+model Session {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  userId String @db.Uuid
+  rel_userId User @relation("Session_userId", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tokenHash String
+  createdAt DateTime @db.Timestamptz(6) @default(now())
+  expiresAt DateTime @db.Timestamptz(6) @default(now())
+  lastSeenAt DateTime @db.Timestamptz(6) @default(now())
+  revokedAt DateTime? @db.Timestamptz(6)
+  @@unique([tokenHash])
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Course {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  instructorId String @db.Uuid
+  rel_instructorId User @relation("Course_instructorId", fields: [instructorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  title String
+  description String
+  status CourseStatus @default(DRAFT)
+  createdAt DateTime @db.Timestamptz(6) @default(now())
+  @@index([instructorId])
+  @@index([status])
+  back_Module_courseId Module[] @relation("Module_courseId")
+  back_Enrollment_courseId Enrollment[] @relation("Enrollment_courseId")
+  back_Quiz_courseId Quiz[] @relation("Quiz_courseId")
+  back_EvaluatorAssignment_courseId EvaluatorAssignment[] @relation("EvaluatorAssignment_courseId")
+}
+
+model Module {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  courseId String @db.Uuid
+  rel_courseId Course @relation("Module_courseId", fields: [courseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  title String
+  position Int
+  @@unique([courseId, position])
+  back_Lesson_moduleId Lesson[] @relation("Lesson_moduleId")
+}
+
+model Lesson {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  moduleId String @db.Uuid
+  rel_moduleId Module @relation("Lesson_moduleId", fields: [moduleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  title String
+  content String
+  position Int
+  @@unique([moduleId, position])
+  back_Progress_lessonId Progress[] @relation("Progress_lessonId")
+}
+
+model Enrollment {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  userId String @db.Uuid
+  rel_userId User @relation("Enrollment_userId", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  courseId String @db.Uuid
+  rel_courseId Course @relation("Enrollment_courseId", fields: [courseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt DateTime @db.Timestamptz(6) @default(now())
+  @@unique([userId, courseId])
+  @@index([courseId])
+  back_QuizAttempt_enrollmentId QuizAttempt[] @relation("QuizAttempt_enrollmentId")
+}
+
+model Quiz {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  courseId String @db.Uuid
+  rel_courseId Course @relation("Quiz_courseId", fields: [courseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  title String
+  version Int @default(1)
+  previousId String? @db.Uuid
+  rel_previousId Quiz? @relation("Quiz_previousId", fields: [previousId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  isPublished Boolean @default(false)
+  publishedAt DateTime? @db.Timestamptz(6)
+  @@unique([previousId])
+  @@index([courseId])
+  back_Quiz_previousId Quiz? @relation("Quiz_previousId")
+  back_Question_quizId Question[] @relation("Question_quizId")
+  back_QuizAttempt_quizId QuizAttempt[] @relation("QuizAttempt_quizId")
+}
+
+model Question {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  quizId String @db.Uuid
+  rel_quizId Quiz @relation("Question_quizId", fields: [quizId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  text String
+  marks Int
+  position Int
+  @@unique([quizId, position])
+  back_Option_questionId Option[] @relation("Option_questionId")
+  back_Answer_questionId Answer[] @relation("Answer_questionId")
+}
+
+model Option {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  questionId String @db.Uuid
+  rel_questionId Question @relation("Option_questionId", fields: [questionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  text String
+  isCorrect Boolean @default(false)
+  position Int
+  @@unique([questionId, position])
+  @@unique([id, questionId])
+  back_Answer_optionId Answer[] @relation("Answer_optionId")
+}
+
+model QuizAttempt {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  enrollmentId String @db.Uuid
+  rel_enrollmentId Enrollment @relation("QuizAttempt_enrollmentId", fields: [enrollmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  quizId String @db.Uuid
+  rel_quizId Quiz @relation("QuizAttempt_quizId", fields: [quizId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  attemptNumber Int
+  score Int?
+  maximumMarks Int
+  createdAt DateTime @db.Timestamptz(6) @default(now())
+  submittedAt DateTime? @db.Timestamptz(6)
+  @@unique([enrollmentId, quizId, attemptNumber])
+  @@index([quizId])
+  reviews EvaluatorReview[]
+  back_Answer_attemptId Answer[] @relation("Answer_attemptId")
+}
+
+model Answer {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  attemptId String @db.Uuid
+  rel_attemptId QuizAttempt @relation("Answer_attemptId", fields: [attemptId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  questionId String @db.Uuid
+  rel_questionId Question @relation("Answer_questionId", fields: [questionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  optionId String? @db.Uuid
+  rel_optionId Option? @relation("Answer_optionId", fields: [optionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  marksAwarded Int @default(0)
+  @@unique([attemptId, questionId])
+  @@index([questionId])
+}
+
+model Progress {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  userId String @db.Uuid
+  rel_userId User @relation("Progress_userId", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  lessonId String @db.Uuid
+  rel_lessonId Lesson @relation("Progress_lessonId", fields: [lessonId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  isCompleted Boolean @default(false)
+  completedAt DateTime? @db.Timestamptz(6)
+  @@unique([userId, lessonId])
+  @@index([lessonId])
+}
+
+model EvaluatorAssignment {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  evaluatorId String @db.Uuid
+  rel_evaluatorId User @relation("EvaluatorAssignment_evaluatorId", fields: [evaluatorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  courseId String @db.Uuid
+  rel_courseId Course @relation("EvaluatorAssignment_courseId", fields: [courseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([evaluatorId, courseId])
+  @@index([courseId])
+}
+
+model AuditLog {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  actorId String? @db.Uuid
+  rel_actorId User? @relation("AuditLog_actorId", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  event String
+  resourceId String?
+  createdAt DateTime @db.Timestamptz(6) @default(now())
+  @@index([actorId])
+  @@index([createdAt])
+}
+
+model RateLimit {
+  id String @db.Uuid @id @default(dbgenerated("gen_random_uuid()"))
+  key String
+  count Int @default(1)
+  expiresAt DateTime @db.Timestamptz(6) @default(now())
+  @@unique([key])
+  @@index([expiresAt])
+}
+
+model EvaluatorReview {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  evaluatorId String @db.Uuid
+  attemptId String @db.Uuid
+  note String
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  evaluator User @relation(fields: [evaluatorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  attempt QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([evaluatorId, attemptId])
+  @@index([attemptId])
+}

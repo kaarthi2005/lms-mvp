@@ -1,0 +1,65 @@
+name: LMS release gates
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-bookworm
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: lms_test
+        ports: ['5432:5432']
+        options: --health-cmd 'pg_isready -U test -d lms_test' --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://test:test-only-password@localhost:5432/lms_test
+      APP_ORIGIN: http://localhost:3000
+      LMS_TEST_ORIGIN: http://localhost:3000
+      LMS_TEST_ALLOW_WRITES: 'true'
+      SEED_DEMO_ACCOUNTS: 'true'
+      DEMO_PASSWORD: CI-only-demo-password-123
+      CSRF_SECRET: ci-only-csrf-placeholder-1234567890
+      RATE_LIMIT_SECRET: ci-only-rate-placeholder-1234567890
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require reviewed lockfile
+        run: test -f package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma validate
+      - run: npx prisma migrate deploy
+      - run: npx prisma migrate status
+      - run: NODE_ENV=development npm run db:seed
+      - run: npm run typecheck
+      - run: npm run lint -- --max-warnings=0
+      - run: npm run test:unit
+      - run: npm audit --audit-level=low
+      - name: Production build
+        run: APP_ORIGIN=https://build.invalid npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: HTTP and browser tests (development server)
+        run: |
+          npm run dev > /tmp/lms-server.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:3000/api/health/ready; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:3000/api/health/ready
+          npm run test:integration
+          npm run test:e2e
+      - name: Docker build
+        run: docker build --target runtime -t lms:ci .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-results
+          path: test-results/
+          if-no-files-found: ignore

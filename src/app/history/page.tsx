@@ -1,0 +1,6 @@
+import {Pages,Badge} from '@/components/ui';
+import Link from 'next/link';
+import { actor,pageNumber } from '@/server/page-auth';
+import { db } from '@/lib/db';
+import { notFound } from 'next/navigation';
+export default async function History({searchParams}:{searchParams:Promise<{page?:string}>}){const u=await actor();if(u.role!=='LEARNER')notFound();const page=pageNumber((await searchParams).page);const attempts=await db.quizAttempt.findMany({where:{rel_enrollmentId:{userId:u.id}},select:{id:true,score:true,maximumMarks:true,attemptNumber:true,submittedAt:true,rel_quizId:{select:{title:true,version:true}}},orderBy:{createdAt:'desc'},skip:(page-1)*20,take:21});return <><h1>Assessment history</h1><section className="scroll"><table><thead><tr><th>Assessment</th><th>Attempt</th><th>Score</th><th>Submitted</th><th>Status</th></tr></thead><tbody>{attempts.slice(0,20).map(a=><tr key={a.id}><td><Link href={'/attempts/'+a.id}>{a.rel_quizId.title} · v{a.rel_quizId.version}</Link></td><td>{a.attemptNumber}</td><td>{a.score??'—'} / {a.maximumMarks}</td><td>{a.submittedAt?.toLocaleString()??'—'}</td><td><Badge value={a.submittedAt?'Completed':'Pending'}/></td></tr>)}</tbody></table>{!attempts.length&&<p>No attempts yet.</p>}</section><Pages page={page} more={attempts.length>20}/></>}

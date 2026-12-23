@@ -1,0 +1,66 @@
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_USER: lms_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?required}
+      POSTGRES_DB: lms
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [private]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U lms_owner -d lms']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+  migrate:
+    build: {context: ., target: migration}
+    environment:
+      DATABASE_URL: ${OWNER_DATABASE_URL:?required}
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [private]
+    profiles: [ops]
+  app:
+    build: {context: ., target: runtime}
+    environment:
+      DATABASE_URL: ${APP_DATABASE_URL:?required}
+      APP_ORIGIN: ${APP_ORIGIN:?required}
+      CSRF_SECRET: ${CSRF_SECRET:?required}
+      RATE_LIMIT_SECRET: ${RATE_LIMIT_SECRET:?required}
+      TRUST_PROXY_IP: 'false'
+      SEED_DEMO_ACCOUNTS: 'false'
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [private, edge]
+    read_only: true
+    tmpfs: [/tmp, /app/.next/cache]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      LMS_DOMAIN: ${LMS_DOMAIN:?required}
+    ports: ['80:80', '443:443']
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    networks: [edge]
+    depends_on:
+      app: {condition: service_healthy}
+    restart: unless-stopped
+networks:
+  private: {internal: true}
+  edge: {}
+volumes:
+  pgdata: {}
+  caddydata: {}
+  caddyconfig: {}
